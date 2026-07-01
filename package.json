@@ -1,0 +1,16 @@
+{
+  "name": "matchmaking-app",
+  "version": "1.0.0",
+  "description": "相亲资料管理系统 - 成员提交资料，管理员查看联系方式",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "csv-stringify": "^6.4.4",
+    "express": "^4.18.2",
+    "multer": "^1.4.5-lts.1",
+    "qrcode": "^1.5.4"
+  }
+}

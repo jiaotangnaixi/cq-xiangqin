@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>相亲资料管理系统</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --pink: #D4537E; --pink-light: #FBEAF0; --pink-border: #ED93B1;
+  --blue: #378ADD; --blue-light: #E6F1FB; --blue-border: #B5D4F4;
+  --green: #639922; --green-light: #EAF3DE;
+  --gray-50: #f8f7f4; --gray-100: #F1EFE8; --gray-200: #D3D1C7;
+  --gray-400: #888780; --gray-600: #5F5E5A; --gray-800: #2C2C2A;
+  --radius: 12px; --radius-sm: 8px;
+}
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: #f5f2ed; color: var(--gray-800); min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+.app { max-width: 540px; margin: 0 auto; padding: 0 0 80px; }
+
+/* tab bar */
+.tab-bar {
+  position: sticky; top: 0; z-index: 100;
+  background: #fff; border-bottom: 1px solid #e8e5de;
+  display: flex; padding: 0 16px;
+}
+.tab {
+  flex: 1; text-align: center; padding: 14px 0 10px; font-size: 14px;
+  color: var(--gray-400); cursor: pointer; border: none; background: none;
+  position: relative; transition: color 0.2s;
+}
+.tab.active { color: var(--pink); font-weight: 500; }
+.tab.active::after {
+  content: ''; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 28px; height: 2.5px; background: var(--pink); border-radius: 2px;
+}
+
+.page { display: none; padding: 16px; }
+.page.active { display: block; animation: fadeIn 0.3s ease; }
+
+@keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+
+/* cards */
+.card {
+  background: #fff; border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
+  border: 0.5px solid #e8e5de;
+}
+.card-header {
+  display: flex; gap: 14px; align-items: flex-start; margin-bottom: 12px;
+}
+.card-avatar {
+  width: 72px; height: 90px; border-radius: 8px; object-fit: cover;
+  background: var(--pink-light); flex-shrink: 0;
+}
+.card-avatar-placeholder {
+  width: 72px; height: 90px; border-radius: 8px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28px; background: var(--pink-light); color: var(--pink);
+}
+.card-name { font-size: 17px; font-weight: 600; margin-bottom: 6px; color: #333; }
+.card-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+.card-tag {
+  font-size: 11px; padding: 2px 8px; border-radius: 10px;
+  background: var(--pink-light); color: var(--pink); white-space: nowrap;
+}
+.card-tag.blue { background: var(--blue-light); color: var(--blue); }
+.card-meta {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px;
+  font-size: 13px; color: #666;
+}
+.card-meta .label { color: var(--gray-400); }
+.card-intro {
+  margin-top: 10px; padding-top: 10px; border-top: 1px dashed #e8e5de;
+  font-size: 13px; color: #555; line-height: 1.7;
+}
+.card-intro strong { color: var(--pink); font-weight: 500; }
+
+/* locked contact */
+.locked-contact {
+  margin-top: 10px; padding: 10px 12px; background: var(--gray-100);
+  border-radius: var(--radius-sm); font-size: 12px; color: var(--gray-400);
+  display: flex; align-items: center; gap: 6px;
+}
+.contact-visible {
+  margin-top: 10px; padding: 10px 12px; background: var(--green-light);
+  border-radius: var(--radius-sm); font-size: 13px; color: var(--green);
+}
+.contact-visible strong { font-weight: 500; }
+
+/* section title */
+.section-title {
+  font-size: 13px; font-weight: 500; color: var(--pink);
+  margin: 16px 0 8px; display: flex; align-items: center; gap: 6px;
+}
+.section-title::before { content: ''; width: 3px; height: 14px; background: var(--pink); border-radius: 2px; }
+
+/* form */
+.form-section { margin-bottom: 6px; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.form-field { margin-bottom: 12px; }
+.form-field label {
+  display: block; font-size: 12px; color: var(--gray-600); margin-bottom: 4px;
+  font-weight: 500;
+}
+.form-field label.required::after { content: ' *'; color: var(--pink); }
+.form-field input, .form-field select, .form-field textarea {
+  width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: var(--radius-sm);
+  font-size: 14px; color: #333; background: #fff; outline: none;
+  transition: border-color 0.2s; font-family: inherit;
+}
+.form-field input:focus, .form-field select:focus, .form-field textarea:focus {
+  border-color: var(--pink);
+}
+.form-field textarea { height: 80px; resize: vertical; }
+.form-hint {
+  font-size: 11px; color: var(--gray-400); margin-top: 3px;
+}
+
+/* photo upload */
+.photo-upload {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 16px;
+}
+.photo-preview {
+  width: 80px; height: 100px; border-radius: 8px; object-fit: cover;
+  border: 1px dashed #ddd; display: flex; align-items: center; justify-content: center;
+  font-size: 12px; color: var(--gray-400); cursor: pointer; overflow: hidden;
+}
+.photo-preview img { width: 100%; height: 100%; object-fit: cover; }
+.photo-upload-btn {
+  padding: 8px 16px; border: 1px dashed var(--pink); border-radius: 20px;
+  background: var(--pink-light); color: var(--pink); font-size: 13px;
+  cursor: pointer; text-align: center;
+}
+
+/* buttons */
+.btn {
+  display: block; width: 100%; padding: 12px; border: none; border-radius: 24px;
+  font-size: 15px; font-weight: 500; cursor: pointer; text-align: center;
+  transition: opacity 0.2s;
+}
+.btn:active { opacity: 0.85; }
+.btn-primary { background: var(--pink); color: #fff; }
+.btn-outline { background: #fff; color: var(--pink); border: 1.5px solid var(--pink); }
+.btn-sm { width: auto; display: inline-block; padding: 6px 16px; font-size: 12px; border-radius: 16px; }
+
+.btn-danger { background: #e24b4a; color: #fff; }
+
+/* admin */
+.admin-login { margin-bottom: 20px; }
+.admin-login .form-field { margin-bottom: 10px; }
+.admin-bar {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 0; border-bottom: 1px solid #e8e5de; margin-bottom: 14px;
+}
+.admin-actions { display: flex; gap: 8px; }
+
+/* stats */
+.stats-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px;
+}
+.stat-card {
+  background: #fff; border-radius: var(--radius-sm); padding: 12px 8px; text-align: center;
+  border: 0.5px solid #e8e5de;
+}
+.stat-num { font-size: 22px; font-weight: 600; color: var(--pink); }
+.stat-label { font-size: 11px; color: var(--gray-400); margin-top: 3px; }
+
+/* filter bar */
+.filter-bar { display: flex; gap: 8px; margin-bottom: 14px; overflow-x: auto; }
+.filter-chip {
+  font-size: 12px; padding: 6px 14px; border-radius: 16px; border: 1px solid #ddd;
+  background: #fff; color: #666; cursor: pointer; white-space: nowrap;
+  flex-shrink: 0;
+}
+.filter-chip.active { background: var(--pink); color: #fff; border-color: var(--pink); }
+
+/* toast */
+.toast {
+  position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+  background: var(--gray-800); color: #fff; padding: 10px 24px; border-radius: 20px;
+  font-size: 13px; z-index: 999; opacity: 0; transition: opacity 0.3s; pointer-events: none;
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; }
+.toast.error { background: #e24b4a; }
+
+/* loading */
+.loading { text-align: center; padding: 40px 0; color: var(--gray-400); font-size: 14px; }
+.empty { text-align: center; padding: 50px 0; color: var(--gray-400); }
+.empty-icon { font-size: 48px; margin-bottom: 10px; }
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 200;
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+}
+.modal {
+  background: #fff; border-radius: var(--radius); padding: 24px; width: 100%;
+  max-width: 360px;
+}
+.modal h3 { font-size: 16px; margin-bottom: 16px; text-align: center; }
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+  <div class="tab-bar">
+    <button class="tab active" data-page="submit">填写资料</button>
+    <button class="tab" data-page="browse">相亲相册</button>
+    <button class="tab" data-page="admin">管理后台</button>
+  </div>
+
+  <!-- ========== 提交页 ========== -->
+  <div class="page active" id="page-submit">
+    <div style="background:#FBEAF0; border-radius:8px; padding:12px; margin-bottom:16px; font-size:12px; color:#993556; line-height:1.6;">
+      <strong>隐私保护说明：</strong>联系方式（微信/手机）仅供管理员查看，其他成员浏览时不可见。
+    </div>
+
+    <!-- 照片上传 -->
+    <div class="photo-upload">
+      <div class="photo-preview" id="photo-preview" onclick="document.getElementById('photo-input').click()">
+        <span id="photo-placeholder">点击上传<br>生活照</span>
+      </div>
+      <div>
+        <div class="photo-upload-btn" onclick="document.getElementById('photo-input').click()">选择照片</div>
+        <div class="form-hint" style="margin-top:6px">建议上传清晰正面照<br>支持 JPG/PNG，不超过10MB</div>
+      </div>
+      <input type="file" id="photo-input" accept="image/*" style="display:none" onchange="previewPhoto(event)">
+    </div>
+
+    <div class="section-title">基本信息</div>
+    <div class="form-grid">
+      <div class="form-field">
+        <label class="required">姓名 / 昵称</label>
+        <input id="f-name" placeholder="例：小王">
+      </div>
+      <div class="form-field">
+        <label>性别</label>
+        <select id="f-gender"><option value="男">男</option><option value="女">女</option></select>
+      </div>
+    </div>
+    <div class="form-grid">
+      <div class="form-field">
+        <label>出生年份</label>
+        <input id="f-year" placeholder="1995">
+      </div>
+      <div class="form-field">
+        <label>身高</label>
+        <input id="f-height" placeholder="170cm">
+      </div>
+    </div>
+    <div class="form-grid">
+      <div class="form-field">
+        <label>体重</label>
+        <input id="f-weight" placeholder="65kg">
+      </div>
+      <div class="form-field">
+        <label>居住区域</label>
+        <input id="f-area" placeholder="渝中区 / 江北区">
+      </div>
+    </div>
+
+    <div class="section-title">个人条件</div>
+    <div class="form-grid">
+      <div class="form-field">
+        <label>职业</label>
+        <input id="f-job" placeholder="教师 / 程序员 / 销售">
+      </div>
+      <div class="form-field">
+        <label>年收入</label>
+        <select id="f-income">
+          <option value="">请选择</option>
+          <option>10W以下</option><option>10-20W</option><option>20-50W</option><option>50-100W</option><option>100W以上</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-grid">
+      <div class="form-field">
+        <label>学历</label>
+        <select id="f-edu">
+          <option value="">请选择</option>
+          <option>高中及以下</option><option>大专</option><option>本科</option><option>硕士</option><option>博士</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label>婚姻状况</label>
+        <select id="f-marriage">
+          <option value="">请选择</option>
+          <option>未婚</option><option>离异未育</option><option>离异带孩</option><option>丧偶</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-grid">
+      <div class="form-field">
+        <label>是否抽烟喝酒</label>
+        <select id="f-smoke">
+          <option value="">请选择</option>
+          <option>不烟不酒</option><option>偶尔喝酒</option><option>抽烟不喝酒</option><option>又烟又酒</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label>是否有车</label>
+        <select id="f-car">
+          <option value="">请选择</option>
+          <option>有车</option><option>无车</option><option>计划购车</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-grid">
+      <div class="form-field">
+        <label>是否有房</label>
+        <select id="f-house">
+          <option value="">请选择</option>
+          <option>有房有贷</option><option>有房无贷</option><option>无房</option><option>与父母同住</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label>兴趣爱好</label>
+        <input id="f-hobby" placeholder="旅游 / 美食 / 健身">
+      </div>
+    </div>
+
+    <div class="section-title">自我介绍</div>
+    <div class="form-field">
+      <textarea id="f-intro" placeholder="简单介绍自己的性格、工作、生活状态，让大家更了解你..."></textarea>
+    </div>
+
+    <div class="section-title">择偶要求</div>
+    <div class="form-field">
+      <textarea id="f-req" placeholder="你希望对方具备哪些条件？比如年龄、性格、经济状况等..."></textarea>
+    </div>
+
+    <div style="background:#fff3cd; border:1px solid #ffc107; border-radius:8px; padding:12px; margin:12px 0;">
+      <div style="font-size:12px;color:#856404;font-weight:500;margin-bottom:8px;">以下信息仅管理员可见</div>
+      <div class="form-grid">
+        <div class="form-field">
+          <label>微信号</label>
+          <input id="f-wx" placeholder="wxid_xxxxx">
+        </div>
+        <div class="form-field">
+          <label>手机号</label>
+          <input id="f-phone" placeholder="138xxxx1234">
+        </div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" id="btn-submit" onclick="submitProfile()">提交资料</button>
+    <p style="text-align:center;font-size:11px;color:#999;margin-top:10px;">
+      提交后可前往「相亲相册」查看展示效果
+    </p>
+  </div>
+
+  <!-- ========== 浏览页 ========== -->
+  <div class="page" id="page-browse">
+    <div style="text-align:center;padding:10px 0 14px;font-size:14px;color:#666">
+      共 <strong id="total-count" style="color:#D4537E">0</strong> 位成员发布资料
+    </div>
+    <div class="filter-bar" id="filter-bar">
+      <button class="filter-chip active" data-gender="all">全部</button>
+      <button class="filter-chip" data-gender="女">女生</button>
+      <button class="filter-chip" data-gender="男">男生</button>
+    </div>
+    <div id="browse-list"></div>
+  </div>
+
+  <!-- ========== 管理页 ========== -->
+  <div class="page" id="page-admin">
+    <div id="admin-login-panel">
+      <div style="text-align:center;padding:30px 0 20px">
+        <div style="font-size:40px;margin-bottom:8px">🔐</div>
+        <div style="font-size:15px;font-weight:500;margin-bottom:4px">管理员登录</div>
+        <div style="font-size:12px;color:#999">输入密码查看完整联系方式</div>
+      </div>
+      <div class="form-field">
+        <input id="admin-pass" type="password" placeholder="请输入管理密码" style="text-align:center">
+      </div>
+      <button class="btn btn-primary" onclick="adminLogin()">验证登录</button>
+      <p style="text-align:center;font-size:11px;color:#999;margin-top:8px">默认密码: admin888</p>
+    </div>
+
+    <div id="admin-panel" style="display:none">
+      <div class="stats-grid" id="stats-grid"></div>
+      <div style="display:flex;gap:8px;margin-bottom:14px">
+        <button class="btn btn-sm btn-outline" onclick="exportCSV()">导出 Excel</button>
+        <button class="btn btn-sm" style="background:#e24b4a;color:#fff;border:none;border-radius:16px" onclick="showPasswordModal()">修改密码</button>
+        <button class="btn btn-sm" style="background:#666;color:#fff;border:none;border-radius:16px;margin-left:auto" onclick="adminLogout()">退出</button>
+      </div>
+      <div id="admin-list"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- modal -->
+<div class="modal-overlay" id="modal-password" style="display:none">
+  <div class="modal">
+    <h3>修改管理密码</h3>
+    <div class="form-field">
+      <label>新密码（至少4位）</label>
+      <input id="new-password" type="password" placeholder="请输入新密码">
+    </div>
+    <div style="display:flex;gap:10px;margin-top:16px">
+      <button class="btn btn-outline btn-sm" style="flex:1" onclick="document.getElementById('modal-password').style.display='none'">取消</button>
+      <button class="btn btn-primary btn-sm" style="flex:1" onclick="changePassword()">确认修改</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-delete" style="display:none">
+  <div class="modal">
+    <h3>确认删除</h3>
+    <p style="text-align:center;font-size:14px;color:#666">确定要删除该成员的资料吗？此操作不可撤销。</p>
+    <div style="display:flex;gap:10px;margin-top:16px">
+      <button class="btn btn-outline btn-sm" style="flex:1" onclick="document.getElementById('modal-delete').style.display='none'">取消</button>
+      <button class="btn btn-danger btn-sm" style="flex:1" id="btn-confirm-delete">确认删除</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let adminToken = localStorage.getItem('admin_token') || '';
+let allProfiles = [];
+let deleteId = null;
+
+// ============ Tab 切换 ============
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const page = btn.dataset.page;
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById('page-' + page).classList.add('active');
+    if (page === 'browse') loadProfiles();
+    if (page === 'admin' && adminToken) { loadAdmin(); }
+  });
+});
+
+// ============ 照片预览 ============
+function previewPhoto(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    document.getElementById('photo-preview').innerHTML = '<img src="'+ev.target.result+'" style="width:100%;height:100%;object-fit:cover">';
+  };
+  reader.readAsDataURL(file);
+}
+
+// ============ 提交资料 ============
+async function submitProfile() {
+  const name = document.getElementById('f-name').value.trim();
+  if (!name) { showToast('请填写姓名或昵称', true); return; }
+
+  const btn = document.getElementById('btn-submit');
+  btn.textContent = '提交中...';
+  btn.disabled = true;
+
+  try {
+    const formData = new FormData();
+    const fields = {
+      name, gender: 'f-gender', year: 'f-year', height: 'f-height', weight: 'f-weight',
+      job: 'f-job', income: 'f-income', education: 'f-edu', area: 'f-area',
+      marriage: 'f-marriage', smoke: 'f-smoke', car: 'f-car', house: 'f-house',
+      hobby: 'f-hobby', intro: 'f-intro', requirement: 'f-req',
+      wechat: 'f-wx', phone: 'f-phone'
+    };
+    for (const [key, id] of Object.entries(fields)) {
+      const el = document.getElementById(id);
+      formData.append(key, el ? (el.value || '') : '');
+    }
+
+    const photoInput = document.getElementById('photo-input');
+    if (photoInput.files[0]) formData.append('photo', photoInput.files[0]);
+
+    const res = await fetch('/api/profiles', { method: 'POST', body: formData });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || '提交失败');
+
+    showToast('资料提交成功！');
+    resetForm();
+  } catch (e) {
+    showToast(e.message, true);
+  } finally {
+    btn.textContent = '提交资料';
+    btn.disabled = false;
+  }
+}
+
+function resetForm() {
+  ['f-name','f-year','f-height','f-weight','f-job','f-income','f-edu',
+   'f-area','f-marriage','f-smoke','f-car','f-house','f-hobby',
+   'f-intro','f-req','f-wx','f-phone'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { if (el.tagName === 'SELECT') el.selectedIndex = 0; else el.value = ''; }
+  });
+  document.getElementById('photo-input').value = '';
+  document.getElementById('photo-preview').innerHTML = '<span id="photo-placeholder">点击上传<br>生活照</span>';
+}
+
+// ============ 浏览相册 ============
+let filterGender = 'all';
+
+document.getElementById('filter-bar').addEventListener('click', e => {
+  if (!e.target.classList.contains('filter-chip')) return;
+  document.querySelectorAll('#filter-bar .filter-chip').forEach(c => c.classList.remove('active'));
+  e.target.classList.add('active');
+  filterGender = e.target.dataset.gender;
+  renderBrowse();
+});
+
+async function loadProfiles() {
+  try {
+    const res = await fetch('/api/profiles');
+    allProfiles = await res.json();
+    renderBrowse();
+  } catch(e) {
+    document.getElementById('browse-list').innerHTML = '<div class="empty"><div class="empty-icon">📭</div>加载失败，请稍后重试</div>';
+  }
+}
+
+function renderBrowse() {
+  let list = allProfiles;
+  if (filterGender !== 'all') list = list.filter(p => p.gender === filterGender);
+
+  document.getElementById('total-count').textContent = allProfiles.length;
+
+  if (list.length === 0) {
+    document.getElementById('browse-list').innerHTML =
+      '<div class="empty"><div class="empty-icon">📭</div>暂无资料，快去提交吧</div>';
+    return;
+  }
+
+  document.getElementById('browse-list').innerHTML = list.map(p => {
+    const avatar = p.photo
+      ? '<img class="card-avatar" src="/uploads/' + p.photo + '" alt="'+p.name+'">'
+      : '<div class="card-avatar-placeholder">' + (p.gender === '女' ? '♀' : '♂') + '</div>';
+
+    let tags = [p.marriage, p.area].filter(Boolean).map(t => '<span class="card-tag">'+t+'</span>');
+    if (p.year) tags.push('<span class="card-tag blue">'+p.year+'年</span>');
+
+    let meta = [];
+    if (p.height) meta.push('<span class="label">身高</span> ' + p.height);
+    if (p.job) meta.push('<span class="label">职业</span> ' + p.job);
+    if (p.education) meta.push('<span class="label">学历</span> ' + p.education);
+    if (p.income) meta.push('<span class="label">年收入</span> ' + p.income);
+    if (p.smoke) meta.push('<span class="label">烟酒</span> ' + p.smoke);
+    if (p.car) meta.push('<span class="label">车子</span> ' + p.car);
+    if (p.house) meta.push('<span class="label">房子</span> ' + p.house);
+    if (p.hobby) meta.push('<span class="label">爱好</span> ' + p.hobby);
+
+    return '<div class="card">'
+      + '<div class="card-header">' + avatar
+      + '<div style="flex:1"><div class="card-name">'+esc(p.name)+'</div>'
+      + '<div class="card-tags">'+tags.join('')+'</div></div></div>'
+      + (meta.length ? '<div class="card-meta">'+meta.map(m => '<span>'+m+'</span>').join('')+'</div>' : '')
+      + (p.intro ? '<div class="card-intro"><strong>自我介绍：</strong>'+esc(p.intro)+'</div>' : '')
+      + (p.requirement ? '<div class="card-intro"><strong>择偶要求：</strong>'+esc(p.requirement)+'</div>' : '')
+      + '<div class="locked-contact">🔒 联系方式仅管理员可见，如需牵线请联系群主</div>'
+      + '</div>';
+  }).join('');
+}
+
+// ============ 管理员 ============
+async function adminLogin() {
+  const pass = document.getElementById('admin-pass').value;
+  if (!pass) { showToast('请输入密码', true); return; }
+
+  try {
+    const res = await fetch('/api/admin/login', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ password: pass })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    adminToken = data.token;
+    localStorage.setItem('admin_token', adminToken);
+    showToast('登录成功！');
+    initAdmin();
+  } catch(e) { showToast(e.message, true); }
+}
+
+async function initAdmin() {
+  try {
+    const [profilesRes, statsRes] = await Promise.all([
+      fetch('/api/admin/profiles', { headers: {'x-admin-token': adminToken} }),
+      fetch('/api/admin/stats', { headers: {'x-admin-token': adminToken} })
+    ]);
+    if (!profilesRes.ok) { adminToken = ''; localStorage.removeItem('admin_token'); return; }
+    allProfiles = await profilesRes.json();
+    const stats = await statsRes.json();
+
+    document.getElementById('admin-login-panel').style.display = 'none';
+    document.getElementById('admin-panel').style.display = 'block';
+
+    document.getElementById('stats-grid').innerHTML =
+      '<div class="stat-card"><div class="stat-num">'+stats.total+'</div><div class="stat-label">总人数</div></div>'
+      + '<div class="stat-card"><div class="stat-num">'+stats.male+'</div><div class="stat-label">男生</div></div>'
+      + '<div class="stat-card"><div class="stat-num">'+stats.female+'</div><div class="stat-label">女生</div></div>'
+      + '<div class="stat-card"><div class="stat-num">'+stats.todayCount+'</div><div class="stat-label">今日新增</div></div>';
+
+    renderAdmin();
+  } catch(e) { console.error(e); }
+}
+
+function renderAdmin() {
+  const container = document.getElementById('admin-list');
+  if (allProfiles.length === 0) {
+    container.innerHTML = '<div class="empty"><div class="empty-icon">📭</div>暂无资料</div>';
+    return;
+  }
+  container.innerHTML = allProfiles.map(p => {
+    const avatar = p.photo
+      ? '<img class="card-avatar" src="/uploads/'+p.photo+'" alt="'+p.name+'">'
+      : '<div class="card-avatar-placeholder">'+(p.gender==='女'?'♀':'♂')+'</div>';
+
+    return '<div class="card">'
+      + '<div class="card-header">'+avatar
+      + '<div style="flex:1"><div class="card-name">'+esc(p.name)+'</div>'
+      + '<span class="card-tag">'+(p.gender||'')+'</span>'
+      + (p.year?'<span class="card-tag blue">'+p.year+'年</span>':'')
+      + '<span class="card-tag">'+esc(p.area||'')+'</span></div></div>'
+      + '<div class="card-meta">'
+      + (p.height?'<span><span class="label">身高</span> '+p.height+'</span>':'')
+      + (p.job?'<span><span class="label">职业</span> '+esc(p.job)+'</span>':'')
+      + (p.education?'<span><span class="label">学历</span> '+p.education+'</span>':'')
+      + (p.income?'<span><span class="label">年收入</span> '+p.income+'</span>':'')
+      + '</div>'
+      + (p.intro?'<div class="card-intro"><strong>自我介绍：</strong>'+esc(p.intro)+'</div>':'')
+      + (p.requirement?'<div class="card-intro"><strong>择偶要求：</strong>'+esc(p.requirement)+'</div>':'')
+      + '<div class="contact-visible"><strong>微信：</strong>'+(p.wechat||'未填')+'　<strong>手机：</strong>'+(p.phone||'未填')+'</div>'
+      + '<div style="margin-top:10px;text-align:right"><button class="btn btn-sm btn-danger" onclick="confirmDeleteProfile(\''+p.id+'\',\''+esc(p.name)+'\')">删除此资料</button></div>'
+      + '</div>';
+  }).join('');
+}
+
+async function loadAdmin() {
+  try {
+    const res = await fetch('/api/admin/profiles', { headers: {'x-admin-token': adminToken} });
+    if (!res.ok) { adminToken = ''; localStorage.removeItem('admin_token'); return; }
+    allProfiles = await res.json();
+    initAdmin();
+  } catch(e) { console.error(e); }
+}
+
+function adminLogout() {
+  adminToken = '';
+  localStorage.removeItem('admin_token');
+  document.getElementById('admin-login-panel').style.display = 'block';
+  document.getElementById('admin-panel').style.display = 'none';
+  document.getElementById('admin-pass').value = '';
+  showToast('已退出登录');
+}
+
+function showPasswordModal() {
+  document.getElementById('modal-password').style.display = 'flex';
+  document.getElementById('new-password').value = '';
+}
+
+async function changePassword() {
+  const pwd = document.getElementById('new-password').value;
+  if (!pwd || pwd.length < 4) { showToast('密码至少4位', true); return; }
+  try {
+    const res = await fetch('/api/admin/password', {
+      method: 'PUT', headers: {'Content-Type':'application/json','x-admin-token':adminToken},
+      body: JSON.stringify({ newPassword: pwd })
+    });
+    if (!res.ok) throw new Error((await res.json()).error);
+    document.getElementById('modal-password').style.display = 'none';
+    showToast('密码修改成功！');
+  } catch(e) { showToast(e.message, true); }
+}
+
+function confirmDeleteProfile(id, name) {
+  deleteId = id;
+  document.getElementById('modal-delete').style.display = 'flex';
+  document.getElementById('btn-confirm-delete').textContent = '删除 ' + name;
+}
+
+document.getElementById('btn-confirm-delete').addEventListener('click', async () => {
+  if (!deleteId) return;
+  try {
+    const res = await fetch('/api/admin/profiles/' + deleteId, {
+      method: 'DELETE', headers: {'x-admin-token': adminToken}
+    });
+    if (!res.ok) throw new Error('删除失败');
+    allProfiles = allProfiles.filter(p => p.id !== deleteId);
+    renderAdmin();
+    document.getElementById('modal-delete').style.display = 'none';
+    showToast('已删除');
+  } catch(e) { showToast(e.message, true); }
+});
+
+function exportCSV() {
+  window.open('/api/admin/export/csv', '_blank');
+}
+
+// ============ 通用 ============
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function showToast(msg, isError) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast show' + (isError ? ' error' : '');
+  clearTimeout(t._timeout);
+  t._timeout = setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ============ 初始化 ============
+loadProfiles();
+if (adminToken) {
+  document.getElementById('admin-login-panel').style.display = 'none';
+  document.getElementById('admin-panel').style.display = 'block';
+  loadAdmin();
+}
+</script>
+
+</body>
+</html>
